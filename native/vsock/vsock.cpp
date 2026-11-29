@@ -755,6 +755,10 @@ Result VSock::GetPeerName(int fd, sockaddr *addr, socklen_t *len) {
         return Result::Ok(0);
     }
     if (!v.tcp) return Fail(Err::NotConn);
+    // Not connected until the handshake is done, as on Linux. The engine
+    // already knows the remote address while the SYN is out, and apps that
+    // poll getpeername for completion (Akira) took that as connected.
+    if (CheckConnect(fd, v) != ConnectState::Done) return Fail(Err::NotConn);
     ZtnxAddr a{};
     if (rt_.With([&](ZtnxStack *e) { return ztnx_net_peer_addr(e, v.tcp, &a); }) != 0) return Fail(Err::NotConn);
     Realias(&a, v);
@@ -762,24 +766,31 @@ Result VSock::GetPeerName(int fd, sockaddr *addr, socklen_t *len) {
     return Result::Ok(0);
 }
 
+VSock::ConnectState VSock::CheckConnect(int fd, VFd &v) {
+    if (!v.connecting) return ConnectState::Done;
+    uint32_t r = rt_.With([&](ZtnxStack *e) { return ztnx_net_readiness(e, v.tcp); });
+    if (r & ZTNX_WRITABLE) {
+        v.connecting = false;
+        v.connected_virtual = true;
+        Put(fd, v);
+        return ConnectState::Done;
+    }
+    return (r & ZTNX_HUP) ? ConnectState::Refused : ConnectState::Pending;
+}
+
 Result VSock::GetSockOpt(int fd, int level, int name, void *val, socklen_t *len) {
     VFd v;
     if (Get(fd, &v) && v.tcp && level == SOL_SOCKET && name == SO_ERROR && val && len && *len >= sizeof(int)) {
-        // Completion status of a non-blocking virtual connect.
+        // Completion status of a non-blocking virtual connect. A handshake
+        // still under way is no error (0, as on Linux): the option's value
+        // reaches the app untranslated, and bsd's EINPROGRESS (115) is
+        // ENETDOWN in newlib's numbering, so apps that ask before poll says
+        // the socket is ready gave up on a connect that was still going.
         int err = 0;
-        if (v.connecting) {
-            uint32_t r = rt_.With([&](ZtnxStack *e) { return ztnx_net_readiness(e, v.tcp); });
-            if (r & ZTNX_WRITABLE) {
-                v.connecting = false;
-                v.connected_virtual = true;
-                Put(fd, v);
-            } else if (r & ZTNX_HUP) {
-                v.connecting = false;
-                Put(fd, v);
-                err = real_.Errno(Err::ConnRefused);
-            } else {
-                err = real_.Errno(Err::InProgress);
-            }
+        if (CheckConnect(fd, v) == ConnectState::Refused) {
+            v.connecting = false;
+            Put(fd, v);
+            err = real_.Errno(Err::ConnRefused);
         }
         *static_cast<int *>(val) = err;
         *len = sizeof(int);

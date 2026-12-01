@@ -157,9 +157,11 @@ namespace ams::status {
             std::scoped_lock lk(g_mutex);
             g_status.flags |= ZTNX_CTL_FLAG_ID_NO_MEMORY;
         }
+        // Ultrahand shows four lines of a toast and cuts the fourth: about
+        // 120 characters. How to make one on a PC is in docs/SETUP.md.
         Toast(ConfigNotifyPath, "ZeroTier: setup needed",
-              "Not enough free memory to create this Switch's ZeroTier identity. Turn off another sysmodule, or make one on a "
-              "PC (zerotier-idtool generate) and copy identity.secret to config/zerotier-nx.",
+              "Not enough free memory to make this Switch's identity. Turn off a sysmodule, or make one on a PC (see the setup "
+              "guide).",
               ConfigToastMs);
     }
 

@@ -202,6 +202,7 @@ restart. `config.ini.example` has them all, with notes.
 | `update_check` | `on` | `off` stops checking GitHub for a newer release at boot (as does the overlay switch) |
 | `mitm` | `homebrew` | Which programs can reach the network: `homebrew`, `off`, or `homebrew,sys-ftpd` (see below) |
 | `mitm_titles` | none | Title IDs of home-screen forwarders that aren't found automatically, up to 16 (see below) |
+| `mitm_tls` | `on` | `off` stops passing homebrew's secure (HTTPS) connections through zerotier-nx. HTTPS to devices on your ZeroTier network then fails, but everything else keeps working. Try it if an app's HTTPS stops working with zerotier-nx on. |
 | `overlay_budget_kb` | `320` | Memory for the network's sockets, shared by all apps (128–384). Raise it only if apps report "no buffer space". |
 | `log_udp` | none | Send the log to `ip:port` over UDP (an address on the network works from anywhere) |
 

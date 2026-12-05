@@ -9,7 +9,8 @@
 //                                    host = <name> <address> (any number),
 //                                    log_udp=<ip>:<port>,
 //                                    mitm=homebrew|homebrew,sys-ftpd|off,
-//                                    mitm_titles=<program IDs>, hosts=on|off,
+//                                    mitm_titles=<program IDs>, mitm_tls=on|off,
+//                                    hosts=on|off,
 //                                    aliases=on|off (stand-in addresses),
 //                                    overlay_budget_kb=<128..384>,
 //                                    connect_notice=on|off, update_check=on|off,
@@ -339,6 +340,7 @@ namespace ams {
             char log_udp[64] = {};
             char mitm[32] = "homebrew";  // "homebrew,sys-ftpd" or "off"
             char mitm_titles[384] = {};  // forwarders' program IDs, served like homebrew
+            char mitm_tls[8] = "on";     // homebrew's ssl sessions through us (TLS on tunnel connections), or "off"
             char hosts[8] = "on";        // host= names in Atmosphere's hosts file, or "off"
             char aliases[8] = "on";      // private addresses named as 100.127.x.y stand-ins, or "off"
             char overlay_budget_kb[8] = {};  // tunnel socket buffers; default 320
@@ -402,6 +404,7 @@ namespace ams {
                 set("log_udp", c.log_udp, sizeof c.log_udp);
                 set("mitm", c.mitm, sizeof c.mitm);
                 set("mitm_titles", c.mitm_titles, sizeof c.mitm_titles);
+                set("mitm_tls", c.mitm_tls, sizeof c.mitm_tls);
                 set("hosts", c.hosts, sizeof c.hosts);
                 set("aliases", c.aliases, sizeof c.aliases);
                 set("overlay_budget_kb", c.overlay_budget_kb, sizeof c.overlay_budget_kb);
@@ -1435,8 +1438,11 @@ namespace ams {
         g_runtime = rt.get();
         // mitm=homebrew (default), off, or homebrew,sys-ftpd. Homebrew
         // includes forwarders (non-01 IDs); mitm_titles adds others.
+        // mitm_tls=off leaves their ssl sessions alone (TLS to tunnel
+        // addresses then fails), as a fallback if it breaks an app's HTTPS.
         const bool mitm = bsd_mitm::Start(*rt, std::strcmp(cfg.mitm, "off") == 0 ? bsd_mitm::Scope::Off : bsd_mitm::Scope::Homebrew,
-                                          std::strstr(cfg.mitm, "sys-ftpd") != nullptr, cfg.mitm_titles);
+                                          std::strstr(cfg.mitm, "sys-ftpd") != nullptr, cfg.mitm_titles,
+                                          std::strcmp(cfg.mitm_tls, "off") != 0);
 
         // Status for the overlay (and the user's pause switch, applied before
         // the engine loop's first round), then its control service.

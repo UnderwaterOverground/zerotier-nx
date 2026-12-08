@@ -202,6 +202,7 @@ restart. `config.ini.example` has them all, with notes.
 | `update_check` | `on` | `off` stops checking GitHub for a newer release at boot (as does the overlay switch) |
 | `mitm` | `homebrew` | Which programs can reach the network: `homebrew`, `off`, or `homebrew,sys-ftpd` (see below) |
 | `mitm_titles` | none | Title IDs of home-screen forwarders that aren't found automatically, up to 16 (see below) |
+| `mitm_bsd_s` | `on` | `off` stops serving homebrew that uses the system's socket service rather than the usual one, as sphaira and SwitchWave do; those apps then can't reach the network. Try it only if system features misbehave with zerotier-nx on. |
 | `mitm_tls` | `on` | `off` stops passing homebrew's secure (HTTPS) connections through zerotier-nx. HTTPS to devices on your ZeroTier network then fails, but everything else keeps working. Try it if an app's HTTPS stops working with zerotier-nx on. |
 | `overlay_budget_kb` | `320` | Memory for the network's sockets, shared by all apps (128–384). Raise it only if apps report "no buffer space". |
 | `log_udp` | none | Send the log to `ip:port` over UDP (an address on the network works from anywhere) |
@@ -231,7 +232,7 @@ this off.
 
 With `mitm=homebrew,sys-ftpd`, the sys-ftpd sysmodule is also reachable on
 the Switch's ZeroTier address, e.g. `ftp://10.147.17.20:5000`. This costs
-about 70 KB more memory, and zerotier-nx restarts sys-ftpd once at boot to
+about 45 KB more memory, and zerotier-nx restarts sys-ftpd once at boot to
 take it over. FTP on the local network keeps working as before.
 
 sys-ftpd itself has two limits, with or without zerotier-nx:

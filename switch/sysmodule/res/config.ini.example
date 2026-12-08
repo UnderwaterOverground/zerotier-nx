@@ -18,8 +18,12 @@ network=0123456789abcdef
 # host = gaming-pc 10.147.17.5
 # Which programs' sockets can reach the network: homebrew (default), off, or
 # homebrew,sys-ftpd to also serve sys-ftpd on the console's ZeroTier address
-# (restarts sys-ftpd once at boot; about 70 KB more memory).
+# (restarts sys-ftpd once at boot; about 45 KB more memory).
 # mitm=homebrew
+# Homebrew that uses the system's socket service (bsd:s), such as sphaira and
+# SwitchWave, can reach the network too. off leaves that service alone (those
+# apps then can't); try it only if system features misbehave with it on.
+# mitm_bsd_s=on
 # Home-screen forwarders are served automatically when their title ID doesn't
 # start with 01 (most don't). List any that do (16 hex digits, up to 16,
 # comma or space separated) to let them reach the network too. The tool that

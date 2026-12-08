@@ -17,7 +17,7 @@ machine, without a console), and what we learned along the way.
 | `native/interpose` | `libztnx_interpose`: runs unmodified programs through `native/vsock` (DYLD on macOS, LD_PRELOAD on Linux), plus `vsock-test` |
 | `native/host` | Host tools and tests: `ztnx-c` (the sysmodule's parts without the MITM), `zt-smoke` (everything on one thread), `zt-selftest`, `runtime-test`, `routes-test` |
 | `native/ctl` | The `ztnx:ctl` status service's types, shared by the sysmodule and the overlay |
-| `switch/sysmodule` | The boot2 sysmodule (libstratosphere): ZeroTier, the `bsd:u` MITM (plus `bsd:s` for sys-ftpd), the hosts file for names, the status service, sleep handling and the crash guard |
+| `switch/sysmodule` | The boot2 sysmodule (libstratosphere): ZeroTier, the `bsd:u` and `bsd:s` MITM (homebrew, and sys-ftpd if asked), the hosts file for names, the status service, sleep handling and the crash guard |
 | `switch/overlay` | Tesla/Ultrahand overlay: status, devices with details, network, pause, stop/start |
 | `switch/mitm-test` | `mitm-test.nro`: the socket virtualization suite as plain homebrew, through the sysmodule's MITM (developer tool) |
 | `switch/speedtest` | `speedtest.nro`: throughput, socket call costs and SD card writes through the sysmodule, against `tools/speedtest-server.py` (developer tool) |

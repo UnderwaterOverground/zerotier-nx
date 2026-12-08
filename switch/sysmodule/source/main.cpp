@@ -1,8 +1,8 @@
 // zerotier-nx sysmodule: runs ZeroTier's core from boot (boot2), so the
 // console is on its ZeroTier network without any app open.
 //
-// It also MITMs bsd:u for homebrew (bsd_mitm.cpp), so their sockets reach
-// the network's addresses (mitm=off in config.ini disables that).
+// It also MITMs bsd:u and bsd:s for homebrew (bsd_mitm.cpp), so their sockets
+// reach the network's addresses (mitm=off in config.ini disables that).
 //
 // Files (SD card):
 //   config/zerotier-nx/config.ini   network=<16 hex digits>, port=<udp port>,
@@ -10,6 +10,7 @@
 //                                    log_udp=<ip>:<port>,
 //                                    mitm=homebrew|homebrew,sys-ftpd|off,
 //                                    mitm_titles=<program IDs>, mitm_tls=on|off,
+//                                    mitm_bsd_s=on|off,
 //                                    hosts=on|off,
 //                                    aliases=on|off (stand-in addresses),
 //                                    overlay_budget_kb=<128..384>,
@@ -341,6 +342,7 @@ namespace ams {
             char mitm[32] = "homebrew";  // "homebrew,sys-ftpd" or "off"
             char mitm_titles[384] = {};  // forwarders' program IDs, served like homebrew
             char mitm_tls[8] = "on";     // homebrew's ssl sessions through us (TLS on tunnel connections), or "off"
+            char mitm_bsd_s[8] = "on";   // homebrew on bsd:s (the system's socket service) too, or "off"
             char hosts[8] = "on";        // host= names in Atmosphere's hosts file, or "off"
             char aliases[8] = "on";      // private addresses named as 100.127.x.y stand-ins, or "off"
             char overlay_budget_kb[8] = {};  // tunnel socket buffers; default 320
@@ -405,6 +407,7 @@ namespace ams {
                 set("mitm", c.mitm, sizeof c.mitm);
                 set("mitm_titles", c.mitm_titles, sizeof c.mitm_titles);
                 set("mitm_tls", c.mitm_tls, sizeof c.mitm_tls);
+                set("mitm_bsd_s", c.mitm_bsd_s, sizeof c.mitm_bsd_s);
                 set("hosts", c.hosts, sizeof c.hosts);
                 set("aliases", c.aliases, sizeof c.aliases);
                 set("overlay_budget_kb", c.overlay_budget_kb, sizeof c.overlay_budget_kb);
@@ -1440,9 +1443,11 @@ namespace ams {
         // includes forwarders (non-01 IDs); mitm_titles adds others.
         // mitm_tls=off leaves their ssl sessions alone (TLS to tunnel
         // addresses then fails), as a fallback if it breaks an app's HTTPS.
+        // mitm_bsd_s=off leaves homebrew's bsd:s sessions alone (apps that
+        // open it then bypass the tunnel).
         const bool mitm = bsd_mitm::Start(*rt, std::strcmp(cfg.mitm, "off") == 0 ? bsd_mitm::Scope::Off : bsd_mitm::Scope::Homebrew,
                                           std::strstr(cfg.mitm, "sys-ftpd") != nullptr, cfg.mitm_titles,
-                                          std::strcmp(cfg.mitm_tls, "off") != 0);
+                                          std::strcmp(cfg.mitm_tls, "off") != 0, std::strcmp(cfg.mitm_bsd_s, "off") != 0);
 
         // Status for the overlay (and the user's pause switch, applied before
         // the engine loop's first round), then its control service.

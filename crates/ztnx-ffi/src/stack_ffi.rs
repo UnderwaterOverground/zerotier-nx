@@ -313,6 +313,15 @@ pub unsafe extern "C" fn ztnx_net_tcp_connect(s: *mut ZtnxStack, dst: *const Ztn
     net(s).tcp_connect(dst).map(|id| id as i32).unwrap_or_else(err)
 }
 
+/// [`ztnx_net_tcp_connect`] from `local_port` (0: an ephemeral one), for a
+/// socket the app bound first. ZTNX_EADDRINUSE if that port already has a
+/// connection to `dst`.
+#[no_mangle]
+pub unsafe extern "C" fn ztnx_net_tcp_connect_from(s: *mut ZtnxStack, local_port: u16, dst: *const ZtnxAddr) -> i32 {
+    let Some(dst) = to_sockaddr(&*dst) else { return ZTNX_EINVAL };
+    net(s).tcp_connect_from(local_port, dst).map(|id| id as i32).unwrap_or_else(err)
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn ztnx_net_tcp_listen(s: *mut ZtnxStack, port: u16, backlog: u32) -> i32 {
     net(s).tcp_listen(port, backlog as usize).map(|id| id as i32).unwrap_or_else(err)

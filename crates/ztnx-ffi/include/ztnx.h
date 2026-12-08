@@ -166,6 +166,9 @@ size_t ztnx_l2_neighbors(ZtnxStack *s, ZtnxNeighbor *out, size_t max);
 #define ZTNX_HUP 4u
 
 int32_t ztnx_net_tcp_connect(ZtnxStack *s, const ZtnxAddr *dst);
+// The same from local_port, the port the socket was bound to (0: any).
+// ZTNX_EADDRINUSE if that port already has a connection to dst.
+int32_t ztnx_net_tcp_connect_from(ZtnxStack *s, uint16_t local_port, const ZtnxAddr *dst);
 int32_t ztnx_net_tcp_listen(ZtnxStack *s, uint16_t port, uint32_t backlog);
 int32_t ztnx_net_tcp_accept(ZtnxStack *s, int32_t id, ZtnxAddr *peer);
 int32_t ztnx_net_send(ZtnxStack *s, int32_t id, const uint8_t *data, size_t len);

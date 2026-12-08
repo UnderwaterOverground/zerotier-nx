@@ -427,11 +427,31 @@ impl Netstack {
     // ---- socket API ------------------------------------------------------
 
     pub fn tcp_connect(&mut self, remote: SocketAddr) -> Result<SockId, NetError> {
-        let remote = endpoint(remote).ok_or(NetError::Invalid)?;
+        self.tcp_connect_from(0, remote)
+    }
+
+    /// Connects from `local_port`, the port the app bound the socket to
+    /// (some servers, such as NFS with `secure`, only take clients from
+    /// below 1024), or from an ephemeral port if it's 0. `AddrInUse` if a
+    /// connection from that port to `remote` already exists.
+    pub fn tcp_connect_from(&mut self, local_port: u16, remote: SocketAddr) -> Result<SockId, NetError> {
+        let ep = endpoint(remote).ok_or(NetError::Invalid)?;
+        if local_port != 0 {
+            let taken = self.socks.values().any(|s| match s {
+                Sock::Tcp(h) => {
+                    let t = self.sockets.get::<tcp::Socket>(*h);
+                    t.local_endpoint().is_some_and(|l| l.port == local_port) && t.remote_endpoint().map(socket_addr) == Some(remote)
+                }
+                _ => false,
+            });
+            if taken {
+                return Err(NetError::AddrInUse);
+            }
+        }
         let handle = self.new_tcp()?;
-        let port = self.ephemeral_port();
+        let port = if local_port != 0 { local_port } else { self.ephemeral_port() };
         let sock = self.sockets.get_mut::<tcp::Socket>(handle);
-        if sock.connect(self.iface.context(), remote, port).is_err() {
+        if sock.connect(self.iface.context(), ep, port).is_err() {
             self.remove_tcp(handle);
             return Err(NetError::Invalid);
         }
@@ -1425,6 +1445,24 @@ mod tests {
         assert_eq!(d.dst, "100.64.0.2:53".parse().unwrap());
         assert_eq!(&v4[d.payload], b"hello");
         assert!(udp::build("100.64.0.1:1".parse().unwrap(), "100.64.0.2:1".parse().unwrap(), &[0; DEFAULT_MTU], DEFAULT_MTU).is_none());
+    }
+
+    #[test]
+    fn tcp_connects_from_the_bound_port() {
+        let mut n = Netstack::new(Instant::from_nanos(0), DEFAULT_MTU);
+        n.set_addresses(&["100.64.0.1".parse().unwrap()]);
+        let nfs: SocketAddr = "100.64.0.2:2049".parse().unwrap();
+        let t = n.tcp_connect_from(1000, nfs).unwrap();
+        assert_eq!(n.local_addr(t).unwrap().port(), 1000);
+        // Not twice to the same place; anywhere else is fine.
+        assert_eq!(n.tcp_connect_from(1000, nfs), Err(NetError::AddrInUse));
+        assert!(n.tcp_connect_from(1000, "100.64.0.3:2049".parse().unwrap()).is_ok());
+        assert!(n.tcp_connect_from(1001, nfs).is_ok());
+        // Free again once closed.
+        n.close(t);
+        assert!(n.tcp_connect_from(1000, nfs).is_ok());
+        let e = n.tcp_connect_from(0, nfs).unwrap();
+        assert!(EPHEMERAL_PORTS.contains(&n.local_addr(e).unwrap().port()));
     }
 
     #[test]

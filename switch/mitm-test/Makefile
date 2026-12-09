@@ -45,7 +45,7 @@ INCLUDES	:=	include ../../native/interpose
 #ROMFS	:=	romfs
 APP_TITLE	:=	zerotier-nx MITM test
 APP_AUTHOR	:=	UnderwaterOverground
-APP_VERSION	:=	1.0.3
+APP_VERSION	:=	1.1.0
 
 #---------------------------------------------------------------------------------
 # options for code generation

@@ -117,7 +117,7 @@ Keep the existing folders and copy the new files into them. Don't delete the fol
 
 ## Using Moonlight
 
-Add your PC to Moonlight by its ZeroTier address, or by a name you give it.
+Add your PC to Moonlight by its ZeroTier address, or by a name you give it, typed in. Don't pick it from the PCs Moonlight finds on your network: one picked there is saved with its home network address, which only works away from home if a managed route covers your home network. If that's how you added it, remove the PC in Moonlight and add it again by typing its address or name.
 
 Moonlight treats private IP addresses, which most ZeroTier networks use, as local connections. It then sends packets too large to fit in a single ZeroTier packet. zerotier-nx maps the PC to a stand-in address that makes Moonlight use smaller packets. With an address, that happens as soon as Moonlight first contacts the PC, which it does when it lists it.
 

@@ -381,11 +381,31 @@ namespace ams {
             }
         }
 
+        // The commented example is near 3 KB, and people copy it whole, so
+        // leave plenty of room: the overlay's network= writer also takes up
+        // to 8 KB. Borrowed from the heap only while parsing.
+        constexpr size_t ConfigMaxSize = 8_KB;
+
         void LoadConfig(Config &c) {
-            static char buf[4_KB];  // config.ini is a few hundred bytes
-            if (ReadWholeFile(ConfigPath, buf, sizeof buf) < 0) return;
+            if (!FileExists(ConfigPath)) return;
+            auto buf = std::make_unique<char[]>(ConfigMaxSize);
+            if (ReadWholeFile(ConfigPath, buf.get(), ConfigMaxSize) < 0) {
+                s64 size = -1;
+                fs::FileHandle f;
+                if (R_SUCCEEDED(fs::OpenFile(std::addressof(f), ConfigPath, fs::OpenMode_Read))) {
+                    if (R_FAILED(fs::GetFileSize(std::addressof(size), f))) size = -1;
+                    fs::CloseFile(f);
+                }
+                if (size >= static_cast<s64>(ConfigMaxSize)) {
+                    Log("config: %s is %lld bytes, over the %zu KB limit; ignored, so every setting is its default (delete some comment lines)",
+                        ConfigPath, static_cast<long long>(size), ConfigMaxSize / 1_KB);
+                } else {
+                    Log("config: cannot read %s; every setting is its default", ConfigPath);
+                }
+                return;
+            }
             char *save = nullptr;
-            for (char *line = strtok_r(buf, "\r\n", &save); line; line = strtok_r(nullptr, "\r\n", &save)) {
+            for (char *line = strtok_r(buf.get(), "\r\n", &save); line; line = strtok_r(nullptr, "\r\n", &save)) {
                 while (*line == ' ' || *line == '\t') line++;
                 if (line[0] == '#') continue;
                 char *eq = std::strchr(line, '=');

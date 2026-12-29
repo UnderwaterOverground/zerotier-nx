@@ -20,6 +20,11 @@ impl Instant {
     pub const fn as_nanos(&self) -> u64 {
         self.0
     }
+
+    /// Time from `earlier` to `self`, zero if `earlier` is later.
+    pub fn saturating_duration_since(&self, earlier: Instant) -> Duration {
+        Duration::from_nanos(self.0.saturating_sub(earlier.0))
+    }
 }
 
 impl Add<Duration> for Instant {

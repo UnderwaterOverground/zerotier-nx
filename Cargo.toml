@@ -37,3 +37,8 @@ debug = 1
 
 [profile.dev]
 panic = "abort"
+
+# smoltcp 0.14.0 from crates.io, vendored with small changes (socket
+# buffers that can grow): see third_party/smoltcp/VENDORED.md.
+[patch.crates-io]
+smoltcp = { path = "third_party/smoltcp" }

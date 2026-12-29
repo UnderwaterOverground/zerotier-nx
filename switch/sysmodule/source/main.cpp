@@ -1538,13 +1538,16 @@ namespace ams {
                 size_t cur = 0, peak = 0;
                 ztnx_heap_stats(&cur, &peak);
                 ZtnxStackStats net = {};
+                size_t tcp_open = 0, tcp_closing = 0, tcp_closing_bytes = 0;
                 const size_t buffers = rt->Read([&](ZtnxStack *st) {
                     ztnx_stack_stats(st, &net);
+                    ztnx_net_tcp_stats(st, &tcp_open, &tcp_closing, &tcp_closing_bytes);
                     return ztnx_net_buffer_usage(st);
                 });
-                Log("heap: rust %zu KB (peak %zu), all %zu KB (peak %zu, largest free %zu) of %zu KB; overlay buffers %zu KB", cur / 1024,
-                    peak / 1024, (MallocBufferSize - std::min(heap_free, MallocBufferSize)) / 1024, heap_all_peak / 1024,
-                    init::GetAllocator()->GetAllocatableSize() / 1024, MallocBufferSize / 1024, buffers / 1024);
+                Log("heap: rust %zu KB (peak %zu), all %zu KB (peak %zu, largest free %zu) of %zu KB; overlay buffers %zu KB (tcp: %zu open, %zu closing with %zu KB)",
+                    cur / 1024, peak / 1024, (MallocBufferSize - std::min(heap_free, MallocBufferSize)) / 1024, heap_all_peak / 1024,
+                    init::GetAllocator()->GetAllocatableSize() / 1024, MallocBufferSize / 1024, buffers / 1024, tcp_open, tcp_closing,
+                    tcp_closing_bytes / 1024);
                 char classes[200];
                 ztnx_heap_classes(classes, sizeof classes);
                 Log("heap by size (KB/allocs): %s", classes);

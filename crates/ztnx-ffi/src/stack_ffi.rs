@@ -402,6 +402,14 @@ pub unsafe extern "C" fn ztnx_net_buffer_usage(s: *mut ZtnxStack) -> usize {
     net(s).buffer_usage()
 }
 
+/// Network TCP sockets: those apps hold, and closed ones still saying
+/// goodbye with the bytes of buffers they keep until done.
+#[no_mangle]
+pub unsafe extern "C" fn ztnx_net_tcp_stats(s: *mut ZtnxStack, open: *mut usize, closing: *mut usize, closing_bytes: *mut usize) {
+    let t = net(s).tcp_stats();
+    (*open, *closing, *closing_bytes) = (t.open, t.closing, t.closing_bytes);
+}
+
 /// Sets the overlay socket buffer budget (bytes; see Netstack::set_budget).
 #[no_mangle]
 pub unsafe extern "C" fn ztnx_net_set_budget(s: *mut ZtnxStack, bytes: usize) {

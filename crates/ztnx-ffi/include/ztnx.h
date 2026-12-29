@@ -180,6 +180,9 @@ int32_t ztnx_net_udp_recvfrom(ZtnxStack *s, int32_t id, uint8_t *buf, size_t len
 uint32_t ztnx_net_readiness(ZtnxStack *s, int32_t id);
 // Bytes of overlay socket buffers in use (TCP buffers, queued datagrams).
 size_t ztnx_net_buffer_usage(ZtnxStack *s);
+// Network TCP sockets: those apps hold, and closed ones still saying goodbye
+// with the bytes of buffers they keep until done.
+void ztnx_net_tcp_stats(ZtnxStack *s, size_t *open, size_t *closing, size_t *closing_bytes);
 // Most bytes of overlay socket buffers allowed at once (new TCP connections
 // get smaller buffers as it fills; past it they fail with ZTNX_ENOBUFS).
 void ztnx_net_set_budget(ZtnxStack *s, size_t bytes);

@@ -346,6 +346,7 @@ namespace ams::bsd_mitm {
                         case Err::Pipe:        return 32;
                         case Err::AfNoSupport: return 97;
                         case Err::NoBufs:      return 105;
+                        case Err::Already:     return 114;
                     }
                     return 22;
                 }
@@ -698,12 +699,15 @@ namespace ams::bsd_mitm {
                     const auto *in = reinterpret_cast<const sockaddr_in *>(sa);
                     hosts::LearnGameStreamHost(ntohl(in->sin_addr.s_addr), ntohs(in->sin_port));
                 }
-                if (tunnel) {
+                // Apps that poll by calling connect again: log the start and the
+                // outcome, not each repeat (EALREADY, 114) while it's under way.
+                if (tunnel && !(r.ret < 0 && r.err == 114)) {
                     char dst[64];
                     FormatAddr(sa, dst, sizeof dst);
-                    // A non-blocking connect reports in-progress (115), not failure.
+                    // A non-blocking connect reports in-progress (115), not failure;
+                    // connect again once it's up says already connected (106).
                     Log("bsd mitm: pid %lu fd %d connect to %s through the tunnel: %s (errno %d)", m_client_info.process_id.value, fd, dst,
-                        r.ret >= 0 ? "ok" : r.err == 115 ? "in progress" : "failed", r.ret < 0 ? r.err : 0);
+                        r.ret >= 0 ? "ok" : r.err == 115 ? "in progress" : r.err == 106 ? "connected" : "failed", r.ret < 0 ? r.err : 0);
                 }
                 R_RETURN(Reply(out_ret, out_errno, r));
             }

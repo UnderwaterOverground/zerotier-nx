@@ -107,6 +107,7 @@ public:
             case ztnx::Err::Pipe: return EPIPE;
             case ztnx::Err::AfNoSupport: return EAFNOSUPPORT;
             case ztnx::Err::NoBufs: return ENOBUFS;
+            case ztnx::Err::Already: return EALREADY;
         }
         return EINVAL;
     }
